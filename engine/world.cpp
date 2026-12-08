@@ -17,9 +17,13 @@ Save loadSave(const std::filesystem::path&p){Save s;try{std::ifstream f(p);json 
 void saveAtomic(const std::filesystem::path&p,const Save&s){std::filesystem::create_directories(p.parent_path());auto tmp=p;tmp+=".tmp";{std::ofstream f(tmp,std::ios::trunc);if(!f)throw std::runtime_error("Cannot write save");f<<json{{"version",1},{"character",s.character},{"unlocked",s.unlocked},{"coins",s.coins},{"bestScore",s.bestScore}}.dump(2);f.flush();if(!f)throw std::runtime_error("Cannot flush save");}std::error_code ec;std::filesystem::rename(tmp,p,ec);if(ec){std::filesystem::remove(p,ec);std::filesystem::rename(tmp,p);}}
 static bool solid(const Level&l,int x,int y){return x<0||x>=l.width||(y>=0&&y<l.height&&l.rows[y][x]=='#');}
 void step(Player&p,const Level&l,const Input&i,float dt,const Character&c){
+ if(p.grounded) p.jumpsUsed=0;
  p.coyote=p.grounded?0.10f:std::max(0.f,p.coyote-dt);p.buffer=i.jumpPressed?0.12f:std::max(0.f,p.buffer-dt);
+ // Walking off a ledge uses the ground jump after the coyote window.
+ if(!p.grounded&&p.coyote<=0&&p.jumpsUsed==0)p.jumpsUsed=1;
  float target=i.horizontal*(i.sprint?c.sprint:c.speed), accel=p.grounded?1800.f:1000.f; p.vx+=std::clamp(target-p.vx,-accel*dt,accel*dt);
- if(p.buffer>0&&p.coyote>0){p.vy=-c.jump;p.grounded=false;p.buffer=p.coyote=0;}
+ if(p.buffer>0&&p.coyote>0){p.vy=-c.jump;p.grounded=false;p.jumpsUsed=1;p.buffer=p.coyote=0;}
+ else if(i.jumpPressed&&!p.grounded&&p.jumpsUsed==1){p.vy=-c.jump*0.9f;p.jumpsUsed=2;p.buffer=0;}
  if(!i.jumpHeld&&p.vy<0)p.vy+=1400*dt;
  p.vy=std::min(p.vy+1500*dt,900.f);
  // Small substeps prevent crossing a tile even for unusually large frame deltas.

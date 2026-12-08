@@ -15,7 +15,7 @@ ctest --preset debug
 
 On a desktop system SDL must detect an X11 or Wayland backend during configuration. If it does not, install the missing development packages and reconfigure in a fresh build directory. This machine's test build used `-DSDL_UNIX_CONSOLE_BUILD=ON` and the dummy video driver; it is not a desktop build verification.
 
-Controls: A/D or arrows to move, Space or Up to jump, Shift to sprint, Escape to pause, and F11 to toggle fullscreen. In menus use the mouse or arrows and Enter; Q returns from pause to menu.
+Controls: A/D or arrows to move, Space or Up to jump (press again in midair for a double jump), Shift to sprint, Escape to pause, and F11 to toggle fullscreen. In menus use the mouse or arrows and Enter; Q returns from pause to menu.
 
 ## Characters
 

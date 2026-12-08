@@ -27,3 +27,9 @@ A Windows CI job builds a release MSI, runs engine tests and a dummy-video start
 - Windows executable is built as a GUI application to avoid opening a console. The app and installer icon uses the supplied character photograph on white.
 - Character 01 uses byte-for-byte copies of the supplied transparent PNG for its idle sprite and portrait. Existing saves preserve the selected character.
 - Windows interactive install/upgrade and fullscreen still require manual testing.
+
+## Version 0.1.2 work
+
+- Replaced continuous ground with floating sky islands across all five prototype levels and moved coins above safe platforms.
+- Added a second midair jump, reset on landing, while retaining coyote time, jump buffering, and variable jump height.
+- Added physics simulations that verify each level's coins can be reached from its platform and each gap can be crossed at walking speed, plus double-jump and landing regression checks. This is not a substitute for interactive playtesting.

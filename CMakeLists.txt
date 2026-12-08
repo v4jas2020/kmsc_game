@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(KMSCAdventure VERSION 0.1.1 LANGUAGES C CXX)
+project(KMSCAdventure VERSION 0.1.2 LANGUAGES C CXX)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,7 @@ add_custom_target(copy_game_assets ALL
 enable_testing()
 add_executable(engine_tests tests/test_world.cpp)
 target_link_libraries(engine_tests PRIVATE engine)
+target_compile_definitions(engine_tests PRIVATE KMSC_TEST_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 add_test(NAME engine_tests COMMAND engine_tests)
 
 # Keep the compiler runtime inside the application instead of requiring a
