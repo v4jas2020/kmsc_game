@@ -1,7 +1,5 @@
-First public test release of KMSC Adventure by SeaDevs.
+KMSC Adventure v0.1.1 by SeaDevs updates the main menu, adds fullscreen (F11 or the menu), removes the console window when launching on Windows, and uses the supplied photograph for Character 01 and the app icon.
 
-Download `KMSC-Adventure-Windows-x64.msi` for Windows x64. This is an early prototype with keyboard movement, character selection, prototype levels and local saves. The game is unfinished; enemies, audio, mobile versions and other planned features are not included yet.
+Download `KMSC-Adventure-Windows-x64.msi` for Windows x64, or use `Check-for-updates.cmd` from the existing installation directory. The installer is unsigned, so Windows may show an unknown-publisher warning.
 
-The installer is unsigned, so Windows may show an unknown-publisher warning. The Windows build, engine tests and headless startup check passed in GitHub Actions. Interactive installation and gameplay have not yet been verified.
-
-To check for later releases, close the game and run `Check-for-updates.cmd` from the installation directory. The supplied character photo is not included in this release.
+This remains an early prototype. The Windows build, engine tests, and headless startup check passed in GitHub Actions; interactive installation, upgrade and gameplay have not yet been verified.
