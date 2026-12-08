@@ -1,4 +1,4 @@
-KMSC Adventure v0.1.2 by SeaDevs adds floating sky platforms and a double jump. Press Space again in midair to jump a second time; hold Space to jump higher. Coins have been repositioned, and each level's coins and platform gaps are checked against the actual game physics. The sky and platforms have a refreshed, colorful retro look.
+KMSC Adventure v0.1.3 by SeaDevs adds the supplied photograph as Character 02, both in the character selection screen and in the game. Choose Characters in the main menu, select Character 02 and press Enter to confirm.
 
 Download `KMSC-Adventure-Windows-x64.msi` for Windows x64, or use `Check-for-updates.cmd` from the existing installation directory. The installer is unsigned, so Windows may show an unknown-publisher warning.
 

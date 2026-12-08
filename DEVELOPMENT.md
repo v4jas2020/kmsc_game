@@ -33,3 +33,7 @@ A Windows CI job builds a release MSI, runs engine tests and a dummy-video start
 - Replaced continuous ground with floating sky islands across all five prototype levels and moved coins above safe platforms.
 - Added a second midair jump, reset on landing, while retaining coyote time, jump buffering, and variable jump height.
 - Added physics simulations that verify each level's coins can be reached from its platform and each gap can be crossed at walking speed, plus double-jump and landing regression checks. This is not a substitute for interactive playtesting.
+
+## Version 0.1.3 work
+
+- Added the supplied transparent PNG, unmodified, as Character 02's portrait and idle sprite. Its gameplay statistics remain identical to the other characters.
