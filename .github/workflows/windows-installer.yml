@@ -23,8 +23,8 @@ jobs:
         run: |
           $env:SDL_VIDEODRIVER = 'dummy'
           $env:SDL_RENDER_DRIVER = 'software'
-          & ./build/windows/Release/kmsc_game.exe --smoke
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process ./build/windows/Release/kmsc_game.exe -ArgumentList "--smoke" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
       - name: Build MSI
         shell: pwsh
         run: |

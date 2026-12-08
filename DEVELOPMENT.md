@@ -20,3 +20,10 @@ The current Linux environment lacks X11/Wayland development headers, so SDL was 
 ## Windows installer work
 
 A Windows CI job builds a release MSI, runs engine tests and a dummy-video startup check, and uploads an artifact. CPack/WiX metadata names SeaDevs as manufacturer. A manual update utility checks versioned GitHub Releases and verifies GitHub's SHA-256 digest before running the MSI. An actual GitHub Release must be published separately for this to find updates. MSI signing and real interactive install, upgrade, uninstall, update and gameplay tests remain outstanding until performed on Windows; the manufacturer name does not establish a verified publisher identity.
+
+## Version 0.1.1 work
+
+- Main menu refreshed with mouse and keyboard navigation. F11 and a menu option toggle fullscreen.
+- Windows executable is built as a GUI application to avoid opening a console. The app and installer icon uses the supplied character photograph on white.
+- Character 01 uses byte-for-byte copies of the supplied transparent PNG for its idle sprite and portrait. Existing saves preserve the selected character.
+- Windows interactive install/upgrade and fullscreen still require manual testing.
