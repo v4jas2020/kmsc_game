@@ -16,3 +16,7 @@ This is a prototype, not a complete implementation of the brief. The engine is n
 ## Verification limits and known issues
 
 The current Linux environment lacks X11/Wayland development headers, so SDL was built with the dummy/offscreen backends and the application was smoke-tested with the dummy video and software renderer. This does not verify a visible window, hardware acceleration, gameplay interaction, or any other platform. Windows, Android and iOS have not been built or tested. Windows atomic replacement falls back to deleting the old save before rename, so interruption during that fallback can lose the save. Character/level discovery currently uses desktop filesystem paths and is not suitable for mobile package assets. Character selection layout assumes six cards. Save and input behavior need more coverage. No final art or music is included.
+
+## Windows installer work
+
+A Windows CI job builds a release MSI, runs engine tests and a dummy-video startup check, and uploads an artifact. CPack/WiX metadata names SeaDevs as manufacturer. A manual update utility checks versioned GitHub Releases and verifies GitHub's SHA-256 digest before running the MSI. An actual GitHub Release must be published separately for this to find updates. MSI signing and real interactive install, upgrade, uninstall, update and gameplay tests remain outstanding until performed on Windows; the manufacturer name does not establish a verified publisher identity.

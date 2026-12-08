@@ -26,3 +26,11 @@ Each directory under `assets/characters` can contain a `character.json`, `portra
 Level JSON files contain equally sized rows. `#` is solid ground, `C` is a coin, `H` is a hazard, `G` is a goal and `.` is empty. The tile size is 40 virtual pixels. Progress and selected character are stored in SDL's per-user preference directory. Invalid saves revert to defaults. The five included layouts are prototype content and share an art style; they are not yet the five finished environments.
 
 Third-party code: SDL3 (zlib license), nlohmann/json (MIT license), and stb_image (public domain/MIT, license at end of header).
+
+## Windows test installer and updates
+
+The **Windows installer** GitHub Actions workflow builds and tests an x64 MSI on Windows. Once the workflow succeeds, download `KMSC-Adventure-Windows-x64` from its run's **Artifacts** section, unzip it and run the MSI. The installer identifies its manufacturer as **SeaDevs** and adds a Start menu entry. The current installer is unsigned, so Windows may show an unknown-publisher warning; the manufacturer label is not a digital signature.
+
+To check for an update, close the game and run `Check-for-updates.cmd` from the installation directory. The updater checks the latest non-prerelease GitHub Release, asks before downloading, verifies GitHub's SHA-256 digest and launches the MSI. This requires internet access; the game itself works offline. A release must have a version tag such as `v0.1.1` and an MSI asset named exactly `KMSC-Adventure-Windows-x64.msi`. Increase the CMake project version on every release and keep the WiX upgrade GUID stable so the installer can upgrade earlier versions. An Actions artifact alone is not a GitHub Release and will not be seen by the updater. Publishing a release is a separate manual step.
+
+To build locally on Windows, install Visual Studio 2022 with the Desktop development with C++ workload, CMake and WiX Toolset 3.11 or 3.14; then run `cmake -S . -B build/windows -A x64`, `cmake --build build/windows --config Release`, `ctest --test-dir build/windows -C Release --output-on-failure`, and `cpack --config build/windows/CPackConfig.cmake -C Release -G WIX -B build/installer`. The configure step downloads SDL3 and nlohmann/json.
