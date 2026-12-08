@@ -2,10 +2,11 @@ name: Windows installer
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows-installer:
     runs-on: windows-2022
@@ -43,3 +44,13 @@ jobs:
           name: KMSC-Adventure-Windows-x64
           path: build/installer/KMSC-Adventure-Windows-x64.msi
           if-no-files-found: error
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content build/windows/installed-version.txt -Raw).Trim()
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag must match the CMake project version' }
+          gh release create $env:GITHUB_REF_NAME build/installer/KMSC-Adventure-Windows-x64.msi --verify-tag --title "KMSC Adventure $env:GITHUB_REF_NAME" --notes-file packaging/windows/release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
