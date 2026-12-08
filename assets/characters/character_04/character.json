@@ -1,0 +1,18 @@
+{
+  "id": "character_04",
+  "name": "CHARACTER 04",
+  "description": "READY FOR AN ADVENTURE",
+  "speed": 250,
+  "sprintSpeed": 360,
+  "jumpStrength": 600,
+  "maxHealth": 3,
+  "portrait": "portrait.png",
+  "sprites": {
+    "idle": "idle.png",
+    "walk": "walk.png",
+    "run": "run.png",
+    "jump": "jump.png",
+    "fall": "fall.png",
+    "death": "death.png"
+  }
+}
