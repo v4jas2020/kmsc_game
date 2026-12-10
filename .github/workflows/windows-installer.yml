@@ -25,19 +25,78 @@ jobs:
           $env:SDL_RENDER_DRIVER = 'software'
           $p = Start-Process ./build/windows/Release/kmsc_game.exe -ArgumentList "--smoke" -PassThru -Wait
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+      - name: Verify updater script
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path packaging/windows/Check-for-updates.ps1).Path, [ref]$null, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count) { throw ($errors | Out-String) }
       - name: Build MSI
         shell: pwsh
+        env:
+          WINDOWS_SIGNING_PFX_BASE64: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.WINDOWS_SIGNING_PFX_BASE64 || '' }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.WINDOWS_SIGNING_PFX_PASSWORD || '' }}
         run: |
           if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
             $wix = "${env:WIX}bin"
             if (-not (Test-Path (Join-Path $wix 'candle.exe'))) { throw 'WiX Toolset 3 is required' }
             $env:PATH = "$wix;$env:PATH"
           }
-          cpack --config build/windows/CPackConfig.cmake -C Release -G WIX -B build/installer
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $msi = @(Get-ChildItem build/installer/*.msi)
-          if ($msi.Count -ne 1) { throw 'Expected one MSI' }
-          Copy-Item $msi[0].FullName build/installer/KMSC-Adventure-Windows-x64.msi
+          $certificate = $null
+          function Sign-Package([string]$path) {
+            if (-not $certificate) { return }
+            & $signTool.FullName sign /fd SHA256 /td SHA256 /tr https://timestamp.digicert.com /sha1 $certificate.Thumbprint $path
+            if ($LASTEXITCODE -ne 0) { throw "Signing failed for $path" }
+            & $signTool.FullName verify /pa $path
+            if ($LASTEXITCODE -ne 0) { throw "Signature verification failed for $path" }
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP ("kmsc-" + [guid]::NewGuid() + ".pfx")
+          try {
+            if ($env:WINDOWS_SIGNING_PFX_BASE64) {
+              if (-not $env:WINDOWS_SIGNING_PFX_PASSWORD) { throw 'Signing certificate password is missing' }
+              $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
+              $signTool = Get-ChildItem "$sdk/*/x64/signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+              if (-not $signTool) { throw 'Windows SDK signtool.exe is required' }
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_SIGNING_PFX_BASE64))
+              $password = ConvertTo-SecureString $env:WINDOWS_SIGNING_PFX_PASSWORD -AsPlainText -Force
+              $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password |
+                Where-Object HasPrivateKey | Select-Object -First 1
+              if (-not $certificate) { throw 'The PFX does not contain a private signing key' }
+            } else {
+              Write-Host 'No Windows signing certificate configured. Building an unsigned installer.'
+            }
+            Sign-Package build/windows/Release/kmsc_game.exe
+            cpack --config build/windows/CPackConfig.cmake -C Release -G WIX -B build/installer
+            if ($LASTEXITCODE -ne 0) { throw 'MSI packaging failed' }
+            $msi = @(Get-ChildItem build/installer/*.msi)
+            if ($msi.Count -ne 1) { throw 'Expected one MSI' }
+            $installer = 'build/installer/KMSC-Adventure-Windows-x64.msi'
+            Copy-Item $msi[0].FullName $installer
+            Sign-Package $installer
+          } finally {
+            if ($certificate) {
+              Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue
+            }
+            Remove-Item -LiteralPath $pfx -ErrorAction SilentlyContinue
+          }
+      - name: Install MSI and run packaged game
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path build/installer/KMSC-Adventure-Windows-x64.msi).Path
+          $install = Start-Process msiexec.exe -ArgumentList @('/i', ('"' + $msi + '"'), '/qn', '/norestart') -PassThru -Wait
+          if ($install.ExitCode -notin @(0, 3010)) { throw "MSI installation failed: $($install.ExitCode)" }
+          $app = Join-Path $env:ProgramFiles 'SeaDevs/KMSC Adventure'
+          foreach ($file in @('Check-for-updates.ps1', 'installed-version.txt', 'assets/characters/character_07/idle.png', 'assets/characters/character_08/idle.png')) {
+            if (-not (Test-Path (Join-Path $app $file))) { throw "Installed package is missing $file" }
+          }
+          $env:SDL_VIDEO_DRIVER = 'dummy'
+          $env:SDL_RENDER_DRIVER = 'software'
+          $game = Start-Process (Join-Path $app 'kmsc_game.exe') -ArgumentList '--smoke' -PassThru -Wait
+          if ($game.ExitCode -ne 0) { throw "Installed game smoke test failed: $($game.ExitCode)" }
+          $signature = Get-AuthenticodeSignature -FilePath $msi
+          Write-Host "::notice title=MSI Authenticode::$($signature.Status)"
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
@@ -46,6 +105,7 @@ jobs:
           if-no-files-found: error
 
   linux-appimage:
+    if: github.ref != 'refs/tags/v0.2.2'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +130,7 @@ jobs:
           if-no-files-found: error
 
   macos-installer:
+    if: github.ref != 'refs/tags/v0.2.2'
     strategy:
       matrix:
         include:
@@ -102,7 +163,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && github.ref != 'refs/tags/v0.2.2'
     needs: [windows-installer, linux-appimage, macos-installer]
     runs-on: ubuntu-latest
     permissions:
@@ -125,3 +186,25 @@ jobs:
             dist/KMSC-Adventure-macOS-arm64.pkg \
             dist/KMSC-Adventure-macOS-x86_64.pkg \
             --verify-tag --title "KMSC Adventure $GITHUB_REF_NAME" --notes-file packaging/windows/release-notes.md
+
+
+  publish-windows:
+    if: github.ref == 'refs/tags/v0.2.2'
+    needs: windows-installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: KMSC-Adventure-Windows-x64
+          path: dist
+      - name: Publish Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -nE 's/^project\(KMSCAdventure VERSION ([0-9.]+) .*$/\1/p' CMakeLists.txt)"
+          test "$GITHUB_REF_NAME" = "v$version"
+          gh release create "$GITHUB_REF_NAME" dist/KMSC-Adventure-Windows-x64.msi \
+            --verify-tag --title "KMSC Adventure $GITHUB_REF_NAME for Windows" --notes-file packaging/windows/release-notes.md

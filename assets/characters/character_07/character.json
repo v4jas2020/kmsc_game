@@ -1,0 +1,9 @@
+{
+  "id": "character_07",
+  "name": "GREEN JACKET",
+  "description": "READY FOR AN ADVENTURE",
+  "speed": 250,
+  "sprintSpeed": 360,
+  "jumpStrength": 600,
+  "maxHealth": 3
+}

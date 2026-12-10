@@ -1,16 +1,10 @@
-## KMSC Adventure 0.2.1
+## KMSC Adventure 0.2.2
 
 Developer: **SeaDevs**
 
-- Collect coffee capsules and jump on walking white coffee cups.
-- Explore ten levels, including five new coffee and tea stages. The first level keeps its original layout.
-- Existing saves retain character selection, collected items, and unlocked levels.
+- Added Green Jacket and Cafe Costume as playable characters.
+- Windows now checks for an update at launch and asks before installing it.
 
-| Platform | Download |
-| --- | --- |
-| Windows x64 | `KMSC-Adventure-Windows-x64.msi` |
-| Linux x86-64 | `KMSC-Adventure-Linux-x86_64.AppImage` |
-| Mac with Apple silicon | `KMSC-Adventure-macOS-arm64.pkg` |
-| Mac with Intel | `KMSC-Adventure-macOS-x86_64.pkg` |
+Download `KMSC-Adventure-Windows-x64.msi` for Windows x64. Windows Authenticode signing depends on the configured release certificate.
 
-On Linux, make the AppImage executable before launching it. The Windows MSI and macOS PKGs are unsigned by a trusted publisher. The Mac app is ad hoc signed and the installers are not notarized.
+For Linux and macOS, use the [v0.2.1 release](https://github.com/v4jas2020/kmsc_game/releases/tag/v0.2.1).

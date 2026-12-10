@@ -40,8 +40,10 @@ The **Desktop release packages** workflow builds the installers and runs platfor
 | macOS 12+ with Apple silicon | `KMSC-Adventure-macOS-arm64.pkg` |
 | macOS 12+ with Intel | `KMSC-Adventure-macOS-x86_64.pkg` |
 
-On Linux, make the AppImage executable before opening it. The Mac PKG installs KMSC Adventure in Applications. Windows and macOS installers lack trusted publisher signatures, and the macOS packages are not notarized.
+On Linux, make the AppImage executable before opening it. The Mac PKG installs KMSC Adventure in Applications. Windows installers may be unsigned when a signing certificate is unavailable. The macOS packages are not notarized.
 
-To check for an update on Windows, close the game and run `Check-for-updates.cmd` from the installation directory. The updater checks the latest non-prerelease GitHub Release, verifies GitHub's SHA-256 digest and launches the MSI after confirmation.
+The Windows game checks for updates at launch. When you accept an update, the updater verifies its SHA-256 digest and waits for you to close the game before running the installer. To check manually, close the game and run `Check-for-updates.cmd` from the installation directory.
 
 The release workflow publishes all four packages together when a pushed `v*` tag matches the CMake version and all package jobs pass. The Windows job uses Visual Studio 2022 and WiX 3, the Linux job uses Ubuntu 22.04 and appimagetool, and the macOS jobs use Apple's `pkgbuild`.
+
+For signed Windows releases, configure the GitHub Actions secrets `WINDOWS_SIGNING_PFX_BASE64` and `WINDOWS_SIGNING_PFX_PASSWORD` with a trusted code-signing certificate. The workflow timestamp-signs and verifies both the executable and the MSI. Builds without the certificate remain unsigned.

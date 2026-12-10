@@ -10,6 +10,11 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
 using namespace engine;
 namespace {
 constexpr float W=1280,H=720,T=40;
@@ -19,6 +24,32 @@ void color(SDL_Renderer*r,Uint8 a,Uint8 b,Uint8 c,Uint8 d=255){SDL_SetRenderDraw
 void rect(SDL_Renderer*r,float x,float y,float w,float h){SDL_FRect q{x,y,w,h};SDL_RenderFillRect(r,&q);}
 void text(SDL_Renderer*r,float x,float y,const std::string&s,float scale=2){SDL_SetRenderScale(r,scale,scale);SDL_RenderDebugText(r,x/scale,y/scale,s.c_str());SDL_SetRenderScale(r,1,1);}
 void panel(SDL_Renderer*r,float x,float y,float w,float h){color(r,18,31,56,235);rect(r,x,y,w,h);color(r,103,198,193);SDL_FRect q{x,y,w,h};SDL_RenderRect(r,&q);}
+#ifdef _WIN32
+void checkForUpdates(const std::filesystem::path& directory) {
+ const auto script = directory / "Check-for-updates.ps1";
+ std::error_code error;
+ if (!std::filesystem::is_regular_file(script, error) ||
+     !std::filesystem::is_regular_file(directory / "installed-version.txt", error)) return;
+
+ wchar_t systemDirectory[MAX_PATH];
+ const auto length = GetSystemDirectoryW(systemDirectory, MAX_PATH);
+ if (length == 0 || length >= MAX_PATH) return;
+ const auto powershell = std::filesystem::path(systemDirectory) /
+                         L"WindowsPowerShell/v1.0/powershell.exe";
+ auto command = L"\"" + powershell.wstring() + L"\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" +
+                script.wstring() + L"\" -Automatic -GameProcessId " +
+                std::to_wstring(GetCurrentProcessId());
+ STARTUPINFOW startup{};
+ startup.cb = sizeof(startup);
+ PROCESS_INFORMATION process{};
+ if (CreateProcessW(powershell.c_str(), command.data(), nullptr, nullptr, FALSE,
+                    CREATE_NO_WINDOW, nullptr, directory.c_str(), &startup, &process)) {
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+ }
+}
+#endif
+
 void drawCup(SDL_Renderer* renderer, const Cup& cup, float camera) {
  const float x = cup.box.x - camera;
  const float y = cup.box.y;
@@ -48,7 +79,11 @@ int main(int argc,char**argv){
  SDL_Window* window=SDL_CreateWindow("KMSC Adventure",1280,720,SDL_WINDOW_RESIZABLE);if(!window){SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"KMSC Adventure",SDL_GetError(),nullptr);SDL_Quit();return 1;}
  SDL_Renderer*r=SDL_CreateRenderer(window,nullptr);if(!r){SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"KMSC Adventure",SDL_GetError(),window);SDL_DestroyWindow(window);SDL_Quit();return 1;}
  SDL_SetRenderLogicalPresentation(r,1280,720,SDL_LOGICAL_PRESENTATION_LETTERBOX);SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
- std::filesystem::path assets=std::filesystem::path(SDL_GetBasePath())/"assets";
+ const std::filesystem::path directory(SDL_GetBasePath());
+ const auto assets = directory / "assets";
+#ifdef _WIN32
+ if (!smoke) checkForUpdates(directory);
+#endif
  auto chars=loadCharacters(assets/"characters");if(chars.empty()){SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"KMSC Adventure","No character configurations found in assets/characters.",window);SDL_DestroyRenderer(r);SDL_DestroyWindow(window);SDL_Quit();return 1;}
  std::vector<SDL_Texture*> portraits, sprites;for(const auto&c:chars){auto dir=assets/"characters"/c.id;auto idle=loadPng(r,dir/"idle.png");auto portrait=loadPng(r,dir/"portrait.png");sprites.push_back(idle);portraits.push_back(portrait);}
  char* pref=SDL_GetPrefPath("KMSC","Adventure");std::filesystem::path savePath=std::filesystem::path(pref?pref:".")/"save.json";SDL_free(pref);Save save=loadSave(savePath);int selected=0;for(int i=0;i<(int)chars.size();i++)if(chars[i].id==save.character)selected=i;
@@ -130,7 +165,32 @@ if(e.type==SDL_EVENT_KEY_DOWN&&!e.key.repeat){auto k=e.key.key;if(k==SDLK_F11){t
  panel(r,20,20,780,58);color(r,255,255,255);text(r,38,38,chars[selected].name+"  HP "+std::to_string(player.health)+"  CAPSULES "+std::to_string(levelCapsules)+"  SCORE "+std::to_string(score)+"  TIME "+std::to_string((int)timer),2);text(r,W-24-level.name.size()*16,38,level.name,2);color(r,255,255,255);text(r,20,675,"SPACE X2: DOUBLE JUMP   SHIFT: SPRINT",2);
  }else{if(logo)imageFit(r,logo,95,80,330,330);color(r,255,222,140);text(r,100,420,"KMSC",8);color(r,185,225,222);text(r,104,650,"A GAME BY SEADEVS",2);}
  if(screen==Screen::Menu){panel(r,720,70,480,590);color(r,255,255,255);text(r,760,147,"LET'S PLAY",4);const char*opts[]={"START ADVENTURE","CHARACTERS",fullscreen?"WINDOWED MODE":"FULLSCREEN","EXIT GAME"};for(int i=0;i<4;i++){float y=225+i*77;bool active=i==menu;color(r,active?248:38,active?187:61,active?102:79);rect(r,756,y,408,61);color(r,active?39:223,active?48:239,active?59:235);text(r,778,y+19,std::string(active?">  ":"   ")+opts[i],2);}}
- if(screen==Screen::Characters){panel(r,150,95,980,530);color(r,255,255,255);text(r,200,130,"CHOOSE YOUR CHARACTER",3);for(int i=0;i<(int)chars.size();i++){float x=200+i*145;color(r,i==selected?255:83,i==selected?204:130,i==selected?105:145);rect(r,x,250,120,150);if(portraits[i])imageFit(r,portraits[i],x+5,255,110,140);else{color(r,31,48,62);text(r,x+12,310,std::to_string(i+1),4);}}color(r,255,255,255);text(r,200,455,chars[selected].name,3);text(r,200,505,chars[selected].description,2);text(r,200,565,"LEFT / RIGHT: SELECT     ENTER: CONFIRM",2);}
+ if (screen == Screen::Characters) {
+  panel(r, 150, 70, 980, 580);
+  color(r, 255, 255, 255);
+  text(r, 200, 105, "CHOOSE YOUR CHARACTER", 3);
+  constexpr int columns = 4;
+  constexpr int pageSize = 8;
+  const int pageStart = selected / pageSize * pageSize;
+  const int pageEnd = std::min(static_cast<int>(chars.size()), pageStart + pageSize);
+  for (int i = pageStart; i < pageEnd; ++i) {
+   const int slot = i - pageStart;
+   const float x = 200 + (slot % columns) * 225.f;
+   const float y = 160 + (slot / columns) * 170.f;
+   if (i == selected) color(r, 255, 204, 105);
+   else color(r, 83, 130, 145);
+   rect(r, x, y, 195, 150);
+   if (portraits[i]) imageFit(r, portraits[i], x + 5, y + 5, 185, 140);
+   else {
+    color(r, 31, 48, 62);
+    text(r, x + 12, y + 52, std::to_string(i + 1), 4);
+   }
+  }
+  color(r, 255, 255, 255);
+  text(r, 200, 515, chars[selected].name, 3);
+  text(r, 200, 553, chars[selected].description, 2);
+  text(r, 200, 606, "LEFT / RIGHT: SELECT     ENTER: CONFIRM", 2);
+ }
  if(screen==Screen::Pause||screen==Screen::Complete){panel(r,380,220,520,260);color(r,255,255,255);text(r,430,270,screen==Screen::Pause?"PAUSED":"LEVEL COMPLETE!",4);text(r,430,350,screen==Screen::Pause?"ENTER: RESUME   Q: MENU":"ENTER: CONTINUE",2);}
  SDL_RenderPresent(r);if(smoke&&++frames>=10)running=false;SDL_Delay(1);
  }
