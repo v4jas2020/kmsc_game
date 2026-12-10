@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KMSC Adventure
+Comment=A coffee and tea platformer by SeaDevs
+Exec=kmsc_game
+Icon=kmsc-adventure
+Categories=Game;ActionGame;
+Terminal=false

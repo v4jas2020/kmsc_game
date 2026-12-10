@@ -1,4 +1,4 @@
-name: Windows installer
+name: Desktop release packages
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   windows-installer:
     runs-on: windows-2022
@@ -21,7 +21,7 @@ jobs:
       - name: Verify executable starts
         shell: pwsh
         run: |
-          $env:SDL_VIDEODRIVER = 'dummy'
+          $env:SDL_VIDEO_DRIVER = 'dummy'
           $env:SDL_RENDER_DRIVER = 'software'
           $p = Start-Process ./build/windows/Release/kmsc_game.exe -ArgumentList "--smoke" -PassThru -Wait
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
@@ -44,13 +44,84 @@ jobs:
           name: KMSC-Adventure-Windows-x64
           path: build/installer/KMSC-Adventure-Windows-x64.msi
           if-no-files-found: error
-      - name: Publish tagged release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+
+  linux-appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build imagemagick libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libgl-dev
+      - name: Build and test
+        run: |
+          cmake --preset release -DSDL_SHARED=OFF -DSDL_STATIC=ON
+          cmake --build --preset release --parallel 4
+          ctest --test-dir build/release --output-on-failure --no-tests=error
+      - name: Package and verify AppImage
+        run: |
+          bash scripts/package-appimage.sh build/release dist/KMSC-Adventure-Linux-x86_64.AppImage
+          SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software APPIMAGE_EXTRACT_AND_RUN=1 \
+            ./dist/KMSC-Adventure-Linux-x86_64.AppImage --smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KMSC-Adventure-Linux-x86_64
+          path: dist/KMSC-Adventure-Linux-x86_64.AppImage
+          if-no-files-found: error
+
+  macos-installer:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: |
+          cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build build/macos --parallel 4
+          ctest --test-dir build/macos --output-on-failure --no-tests=error
+          SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software \
+            "./build/macos/KMSC Adventure.app/Contents/MacOS/KMSC Adventure" --smoke
+      - name: Create macOS installer
+        run: |
+          mkdir -p dist
+          version="$(cat build/macos/installed-version.txt)"
+          codesign --force --sign - "build/macos/KMSC Adventure.app"
+          pkgbuild --component "build/macos/KMSC Adventure.app" --install-location /Applications \
+            --identifier com.seadevs.kmscadventure --version "$version" \
+            "dist/KMSC-Adventure-macOS-${{ matrix.arch }}.pkg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KMSC-Adventure-macOS-${{ matrix.arch }}
+          path: dist/*.pkg
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-installer, linux-appimage, macos-installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish verified packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = (Get-Content build/windows/installed-version.txt -Raw).Trim()
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag must match the CMake project version' }
-          gh release create $env:GITHUB_REF_NAME build/installer/KMSC-Adventure-Windows-x64.msi --verify-tag --title "KMSC Adventure $env:GITHUB_REF_NAME" --notes-file packaging/windows/release-notes.md
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          version="$(sed -nE 's/^project\(KMSCAdventure VERSION ([0-9.]+) .*$/\1/p' CMakeLists.txt)"
+          test "$GITHUB_REF_NAME" = "v$version"
+          gh release create "$GITHUB_REF_NAME" \
+            dist/KMSC-Adventure-Windows-x64.msi \
+            dist/KMSC-Adventure-Linux-x86_64.AppImage \
+            dist/KMSC-Adventure-macOS-arm64.pkg \
+            dist/KMSC-Adventure-macOS-x86_64.pkg \
+            --verify-tag --title "KMSC Adventure $GITHUB_REF_NAME" --notes-file packaging/windows/release-notes.md
