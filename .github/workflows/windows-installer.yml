@@ -52,7 +52,7 @@ jobs:
       - name: Install Linux build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build imagemagick libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libgl-dev
+          sudo apt-get install -y ninja-build imagemagick desktop-file-utils libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libgl-dev
       - name: Build and test
         run: |
           cmake --preset release -DSDL_SHARED=OFF -DSDL_STATIC=ON
